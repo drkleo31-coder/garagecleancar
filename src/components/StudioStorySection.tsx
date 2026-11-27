@@ -1,6 +1,18 @@
 import { useRef, useState } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { WHATSAPP_CONFIG } from '../data/catalog';
+
+const TOP_MARQUEE_PHRASES = [
+  { text: 'GARAGE CLEAN CAR', className: 'text-chrome' },
+  { text: 'ESTÉTICA AUTOMOTIVA', className: 'text-zinc-700' },
+  { text: 'SOROCABA SP', className: 'text-chrome' },
+] as const;
+
+const BOTTOM_MARQUEE_PHRASES = [
+  { text: 'LAVAGEM TÉCNICA', className: 'text-zinc-800' },
+  { text: 'HIGIENIZAÇÃO DETALHADA', className: 'text-zinc-500' },
+  { text: 'PROTEÇÃO & BRILHO', className: 'text-zinc-800' },
+] as const;
 
 interface TiltCardProps {
   indexLabel: string;
@@ -74,46 +86,50 @@ function MetallicTiltCard({ indexLabel, title, description, highlight }: TiltCar
 }
 
 export function StudioStorySection() {
-  const sectionRef = useRef<HTMLElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end start'],
-  });
-
-  const marqueeLeftX = useTransform(scrollYProgress, [0, 1], ['4%', '-18%']);
-  const marqueeRightX = useTransform(scrollYProgress, [0, 1], ['-14%', '6%']);
 
   return (
     <section
       id="estudio"
-      ref={sectionRef}
       className="bg-hex-pattern relative overflow-hidden border-b border-white/10 py-16 sm:py-24"
     >
-      {/* Scroll-driven Kinetic Chrome Typography */}
+      {/* Continuous Infinite CSS Marquee Chrome Typography */}
       <div aria-hidden="true" className="pointer-events-none mb-12 select-none space-y-2 overflow-hidden sm:mb-16">
-        <motion.div
-          style={prefersReducedMotion ? undefined : { x: marqueeLeftX }}
-          className="flex whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(2.75rem,6.5vw,5.5rem)] leading-none font-extrabold tracking-tight uppercase"
+        <div
+          data-testid="marquee-track-top"
+          className={`${prefersReducedMotion ? 'flex whitespace-nowrap' : 'animate-marquee-left'} font-[family-name:var(--font-display)] text-[clamp(2.75rem,6.5vw,5.5rem)] leading-none font-extrabold tracking-tight uppercase`}
         >
-          <span className="text-chrome mr-8">GARAGE CLEAN CAR</span>
-          <span className="text-[#EF233C] mr-8">·</span>
-          <span className="text-zinc-700 mr-8">ESTÉTICA AUTOMOTIVA</span>
-          <span className="text-[#EF233C] mr-8">·</span>
-          <span className="text-chrome mr-8">SOROCABA SP</span>
-        </motion.div>
+          {[0, 1].map((dupIndex) => (
+            <div key={`top-group-${dupIndex}`} className="flex shrink-0 items-center whitespace-nowrap">
+              {[0, 1].map((repIndex) =>
+                TOP_MARQUEE_PHRASES.map((item, idx) => (
+                  <span key={`top-${dupIndex}-${repIndex}-${idx}`} className="inline-flex items-center">
+                    <span className={`${item.className} mr-8`}>{item.text}</span>
+                    <span className="mr-8 text-[#EF233C]">·</span>
+                  </span>
+                )),
+              )}
+            </div>
+          ))}
+        </div>
 
-        <motion.div
-          style={prefersReducedMotion ? undefined : { x: marqueeRightX }}
-          className="flex whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(2.25rem,5vw,4.25rem)] leading-none font-bold tracking-tight uppercase"
+        <div
+          data-testid="marquee-track-bottom"
+          className={`${prefersReducedMotion ? 'flex whitespace-nowrap' : 'animate-marquee-right'} font-[family-name:var(--font-display)] text-[clamp(2.25rem,5vw,4.25rem)] leading-none font-bold tracking-tight uppercase`}
         >
-          <span className="text-zinc-800 mr-8">LAVAGEM TÉCNICA</span>
-          <span className="text-[#D90429]/60 mr-8">·</span>
-          <span className="text-zinc-500 mr-8">HIGIENIZAÇÃO DETALHADA</span>
-          <span className="text-[#D90429]/60 mr-8">·</span>
-          <span className="text-zinc-800 mr-8">PROTEÇÃO &amp; BRILHO</span>
-        </motion.div>
+          {[0, 1].map((dupIndex) => (
+            <div key={`bot-group-${dupIndex}`} className="flex shrink-0 items-center whitespace-nowrap">
+              {[0, 1].map((repIndex) =>
+                BOTTOM_MARQUEE_PHRASES.map((item, idx) => (
+                  <span key={`bot-${dupIndex}-${repIndex}-${idx}`} className="inline-flex items-center">
+                    <span className={`${item.className} mr-8`}>{item.text}</span>
+                    <span className="mr-8 text-[#D90429]/60">·</span>
+                  </span>
+                )),
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Studio Presentation Content */}

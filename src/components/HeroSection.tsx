@@ -7,18 +7,25 @@ import { buildWhatsAppUrl } from '../utils/order';
 const TITLE_TOP = 'GARAGE'.split('');
 const TITLE_BOTTOM = 'CLEAN CAR'.split('');
 
+function syncMutedAttrs(video: HTMLVideoElement | null) {
+  if (!video) return;
+  video.defaultMuted = true;
+  video.muted = true;
+  video.loop = true;
+  video.playsInline = true;
+  if (!video.hasAttribute('muted')) video.setAttribute('muted', '');
+  if (!video.hasAttribute('playsinline')) video.setAttribute('playsinline', '');
+  if (!video.hasAttribute('webkit-playsinline')) {
+    video.setAttribute('webkit-playsinline', 'true');
+  }
+}
+
 function configureAndPlayVideo(
   video: HTMLVideoElement,
   onBlocked: () => void,
   onPlaying: () => void,
 ) {
-  video.defaultMuted = true;
-  video.muted = true;
-  video.loop = true;
-  video.playsInline = true;
-  video.setAttribute('muted', '');
-  video.setAttribute('playsinline', '');
-  video.setAttribute('webkit-playsinline', 'true');
+  syncMutedAttrs(video);
 
   if (!video.paused) {
     onPlaying();
@@ -31,8 +38,11 @@ function configureAndPlayVideo(
       .then(() => {
         onPlaying();
       })
-      .catch(() => {
-        onBlocked();
+      .catch((err: unknown) => {
+        const name = err instanceof DOMException ? err.name : '';
+        if (name === 'NotAllowedError') {
+          onBlocked();
+        }
       });
   }
 }
@@ -48,6 +58,30 @@ export function HeroSection() {
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [ambientVideoReady, setAmbientVideoReady] = useState(false);
   const [mainVideoReady, setMainVideoReady] = useState(false);
+
+  const attachMainVideoRef = (el: HTMLVideoElement | null) => {
+    if (el === mainVideoRef.current) return;
+    mainVideoRef.current = el;
+    syncMutedAttrs(el);
+    if (el && !prefersReducedMotion && el.paused) {
+      void el.play().catch(() => {});
+    }
+  };
+
+  const attachAmbientVideoRef = (el: HTMLVideoElement | null) => {
+    if (el === ambientVideoRef.current) return;
+    ambientVideoRef.current = el;
+    syncMutedAttrs(el);
+    if (
+      el &&
+      !prefersReducedMotion &&
+      el.paused &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(min-width: 1024px)').matches
+    ) {
+      void el.play().catch(() => {});
+    }
+  };
 
   const directWhatsAppUrl = buildWhatsAppUrl([]);
 
@@ -109,10 +143,12 @@ export function HeroSection() {
         attemptPlaybackAll();
       };
       video.addEventListener('loadedmetadata', onCanPlay);
+      video.addEventListener('loadeddata', onCanPlay);
       video.addEventListener('canplay', onCanPlay);
       video.addEventListener('ended', onEnded);
       cleanups.push(() => {
         video.removeEventListener('loadedmetadata', onCanPlay);
+        video.removeEventListener('loadeddata', onCanPlay);
         video.removeEventListener('canplay', onCanPlay);
         video.removeEventListener('ended', onEnded);
       });
@@ -153,7 +189,7 @@ export function HeroSection() {
         />
 
         <video
-          ref={ambientVideoRef}
+          ref={attachAmbientVideoRef}
           autoPlay
           loop
           muted
@@ -306,7 +342,7 @@ export function HeroSection() {
             className="relative h-full w-full overflow-hidden max-lg:!transform-none lg:aspect-[9/16] lg:h-[74vh] lg:max-h-[680px] lg:w-auto lg:rounded-2xl lg:border lg:border-white/15 lg:bg-[#0C0D11] lg:shadow-[0_30px_90px_rgba(0,0,0,0.85)]"
           >
             <video
-              ref={mainVideoRef}
+              ref={attachMainVideoRef}
               autoPlay
               loop
               muted
