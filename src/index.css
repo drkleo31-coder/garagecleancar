@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-obsidian: #060608;
+  --bg-surface: #0D0E12;
+  --bg-elevated: #14161D;
+  --crimson-primary: #D90429;
+  --crimson-bright: #EF233C;
+  --chrome-light: #F3F4F6;
+  --chrome-mid: #9CA3AF;
+}
+
+html {
+  background-color: #060608;
+  color: #F5F7FA;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+body {
+  background-color: #060608;
+  overflow-x: clip;
+}
+
+/* Brushed metallic chrome text gradient */
+.text-chrome {
+  background: linear-gradient(
+    180deg,
+    #FFFFFF 0%,
+    #E5E7EB 38%,
+    #9CA3AF 54%,
+    #F9FAFB 78%,
+    #6B7280 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-crimson-metallic {
+  background: linear-gradient(
+    180deg,
+    #FF4D6D 0%,
+    #EF233C 45%,
+    #9B031D 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle metallic hairline surface */
+.surface-metallic {
+  background: linear-gradient(155deg, rgba(24, 26, 34, 0.92) 0%, rgba(11, 12, 16, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.surface-metallic-active {
+  background: linear-gradient(155deg, rgba(36, 15, 20, 0.92) 0%, rgba(14, 12, 16, 0.98) 100%);
+  border: 1px solid rgba(239, 35, 60, 0.45);
+}
+
+/* Subtle automotive hexagonal studio grid background */
+.bg-hex-pattern {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(217, 4, 41, 0.14), transparent 55%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #060608;
+}
+::-webkit-scrollbar-thumb {
+  background: #22252E;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #D90429;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
