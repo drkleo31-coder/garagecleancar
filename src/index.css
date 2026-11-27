@@ -91,6 +91,24 @@ body {
   background: #D90429;
 }
 
+/* Subtle fallback motion when browser blocks video autoplay */
+@keyframes hero-ambient-pan {
+  0% {
+    transform: scale(1.06) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.13) translate3d(-1.5%, -1.5%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(0%, 0%, 0);
+  }
+}
+
+.animate-hero-fallback {
+  animation: hero-ambient-pan 18s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;

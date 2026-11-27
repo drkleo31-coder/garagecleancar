@@ -37,14 +37,14 @@ export function InteractiveBackdrop() {
     };
     resize();
 
-    const particleCount = width < 768 ? 22 : 42;
+    const particleCount = width < 768 ? 28 : 50;
     const particles: Particle[] = Array.from({ length: particleCount }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.28,
-      vy: -0.15 - Math.random() * 0.32,
-      radius: 1 + Math.random() * 1.8,
-      alpha: 0.16 + Math.random() * 0.45,
+      vx: (Math.random() - 0.5) * 0.34,
+      vy: -0.2 - Math.random() * 0.42,
+      radius: 1.2 + Math.random() * 2.1,
+      alpha: 0.24 + Math.random() * 0.52,
       hue: i % 4 === 0 ? 'silver' : 'red',
     }));
 
@@ -58,7 +58,7 @@ export function InteractiveBackdrop() {
         height * 0.25,
         Math.max(width, height) * 0.6,
       );
-      grad.addColorStop(0, 'rgba(217, 4, 41, 0.08)');
+      grad.addColorStop(0, 'rgba(217, 4, 41, 0.1)');
       grad.addColorStop(1, 'rgba(6, 6, 8, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
@@ -70,33 +70,37 @@ export function InteractiveBackdrop() {
       return () => window.removeEventListener('resize', resize);
     }
 
+    let lastPointerTime = 0;
     const onPointerMove = (e: PointerEvent) => {
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.active = true;
+      lastPointerTime = performance.now();
     };
 
-    let timerId = 0;
     let lastTime = performance.now();
-
-    const scheduleNext = () => {
-      timerId = window.setTimeout(() => {
-        animId = window.requestAnimationFrame(render);
-      }, 40);
-    };
 
     const render = (now: number) => {
       if (document.hidden) {
-        scheduleNext();
+        lastTime = now;
+        animId = window.requestAnimationFrame(render);
         return;
       }
-      const dt = Math.min(60, now - lastTime) / 16.667;
+      const dt = Math.min(48, Math.max(8, now - lastTime)) / 16.667;
       lastTime = now;
 
       ctx.clearRect(0, 0, width, height);
 
+      // Gently orbit spotlight when pointer is idle (or on touch devices)
+      if (!pointer.active || now - lastPointerTime > 4500) {
+        const targetX = width * (0.5 + Math.sin(now * 0.00042) * 0.24);
+        const targetY = height * (0.34 + Math.cos(now * 0.00033) * 0.16);
+        pointer.x += (targetX - pointer.x) * 0.04;
+        pointer.y += (targetY - pointer.y) * 0.04;
+      }
+
       // Subtle pointer-reactive crimson studio spotlight
-      const spotlightRadius = Math.min(width, height) * 0.48;
+      const spotlightRadius = Math.min(width, height) * 0.54;
       const spot = ctx.createRadialGradient(
         pointer.x,
         pointer.y,
@@ -105,8 +109,8 @@ export function InteractiveBackdrop() {
         pointer.y,
         spotlightRadius,
       );
-      spot.addColorStop(0, pointer.active ? 'rgba(217, 4, 41, 0.09)' : 'rgba(217, 4, 41, 0.06)');
-      spot.addColorStop(0.5, 'rgba(217, 4, 41, 0.02)');
+      spot.addColorStop(0, pointer.active ? 'rgba(217, 4, 41, 0.12)' : 'rgba(217, 4, 41, 0.09)');
+      spot.addColorStop(0.45, 'rgba(217, 4, 41, 0.035)');
       spot.addColorStop(1, 'rgba(6, 6, 8, 0)');
       ctx.fillStyle = spot;
       ctx.fillRect(0, 0, width, height);
@@ -127,11 +131,11 @@ export function InteractiveBackdrop() {
         ctx.fillStyle =
           p.hue === 'red'
             ? `rgba(239, 35, 60, ${p.alpha})`
-            : `rgba(229, 231, 235, ${p.alpha * 0.45})`;
+            : `rgba(229, 231, 235, ${p.alpha * 0.52})`;
         ctx.fill();
       }
 
-      scheduleNext();
+      animId = window.requestAnimationFrame(render);
     };
 
     window.addEventListener('resize', resize);
@@ -139,7 +143,6 @@ export function InteractiveBackdrop() {
     animId = window.requestAnimationFrame(render);
 
     return () => {
-      window.clearTimeout(timerId);
       window.cancelAnimationFrame(animId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);

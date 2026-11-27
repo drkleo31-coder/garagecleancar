@@ -231,7 +231,7 @@ export function OrderSummarySection({
       {/* Dedicated In-Page Order Summary Section */}
       <section
         id="resumo-pedido"
-        className="relative border-b border-white/10 bg-[#08090C] py-16 sm:py-24"
+        className="relative border-b border-white/10 bg-[#08090C]/65 py-16 sm:py-24"
       >
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

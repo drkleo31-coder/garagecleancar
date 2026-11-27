@@ -48,7 +48,7 @@ export function CatalogSection({
   return (
     <section
       id="catalogo"
-      className="relative border-b border-white/10 bg-[#060608] py-16 sm:py-24"
+      className="relative border-b border-white/10 bg-transparent py-16 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

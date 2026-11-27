@@ -16,7 +16,7 @@ export function BookingCtaAndFooter({
   return (
     <>
       {/* Final Conversion Callout */}
-      <section className="relative overflow-hidden border-b border-white/10 bg-[#060608] py-16 sm:py-24">
+      <section className="relative overflow-hidden border-b border-white/10 bg-transparent py-16 sm:py-24">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(217,4,41,0.16),transparent_65%)]"
@@ -49,7 +49,7 @@ export function BookingCtaAndFooter({
       </section>
 
       {/* Quiet, Clean Footer */}
-      <footer className="bg-[#050507] pb-24 pt-12 md:pb-12">
+      <footer className="bg-[#050507]/85 pb-24 pt-12 md:pb-12">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="flex items-center gap-3.5">
             <img

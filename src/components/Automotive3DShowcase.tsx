@@ -274,7 +274,7 @@ export function Automotive3DShowcase({ onJumpToService }: Automotive3DShowcasePr
   return (
     <section
       id="experiencia-3d"
-      className="relative border-b border-white/10 bg-[#08090C] py-16 sm:py-24"
+      className="relative border-b border-white/10 bg-[#08090C]/65 py-16 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">

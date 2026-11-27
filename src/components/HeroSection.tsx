@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ArrowDown, MessageCircle } from 'lucide-react';
 import { WHATSAPP_CONFIG } from '../data/catalog';
@@ -6,30 +7,177 @@ import { buildWhatsAppUrl } from '../utils/order';
 const TITLE_TOP = 'GARAGE'.split('');
 const TITLE_BOTTOM = 'CLEAN CAR'.split('');
 
+function configureAndPlayVideo(
+  video: HTMLVideoElement,
+  onBlocked: () => void,
+  onPlaying: () => void,
+) {
+  video.defaultMuted = true;
+  video.muted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.setAttribute('muted', '');
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', 'true');
+
+  if (!video.paused) {
+    onPlaying();
+    return;
+  }
+
+  const playPromise = video.play();
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise
+      .then(() => {
+        onPlaying();
+      })
+      .catch(() => {
+        onBlocked();
+      });
+  }
+}
+
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion();
   const { scrollY } = useScroll();
   const mediaParallaxY = useTransform(scrollY, [0, 700], [0, 70]);
   const copyOpacity = useTransform(scrollY, [0, 520], [1, 0.25]);
 
+  const ambientVideoRef = useRef<HTMLVideoElement | null>(null);
+  const mainVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [ambientVideoReady, setAmbientVideoReady] = useState(false);
+  const [mainVideoReady, setMainVideoReady] = useState(false);
+
   const directWhatsAppUrl = buildWhatsAppUrl([]);
+
+  useEffect(() => {
+    const videos = [mainVideoRef.current, ambientVideoRef.current].filter(
+      (v): v is HTMLVideoElement => v !== null,
+    );
+    if (videos.length === 0) return;
+
+    if (prefersReducedMotion) {
+      for (const video of videos) {
+        video.pause();
+      }
+      return;
+    }
+
+    const attemptPlaybackAll = () => {
+      if (mainVideoRef.current) {
+        configureAndPlayVideo(
+          mainVideoRef.current,
+          () => setAutoplayBlocked(true),
+          () => setAutoplayBlocked(false),
+        );
+      }
+      if (
+        ambientVideoRef.current &&
+        window.getComputedStyle(ambientVideoRef.current).display !== 'none'
+      ) {
+        configureAndPlayVideo(
+          ambientVideoRef.current,
+          () => {},
+          () => setAmbientVideoReady(true),
+        );
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        attemptPlaybackAll();
+      }
+    };
+
+    const handleUserUnlock = () => {
+      attemptPlaybackAll();
+    };
+
+    const desktopMedia = window.matchMedia('(min-width: 1024px)');
+    const handleViewportChange = () => {
+      attemptPlaybackAll();
+    };
+
+    attemptPlaybackAll();
+
+    const cleanups: Array<() => void> = [];
+    for (const video of videos) {
+      const onCanPlay = () => attemptPlaybackAll();
+      const onEnded = () => {
+        video.currentTime = 0;
+        attemptPlaybackAll();
+      };
+      video.addEventListener('loadedmetadata', onCanPlay);
+      video.addEventListener('canplay', onCanPlay);
+      video.addEventListener('ended', onEnded);
+      cleanups.push(() => {
+        video.removeEventListener('loadedmetadata', onCanPlay);
+        video.removeEventListener('canplay', onCanPlay);
+        video.removeEventListener('ended', onEnded);
+      });
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    desktopMedia.addEventListener('change', handleViewportChange);
+    window.addEventListener('pointerdown', handleUserUnlock, { passive: true });
+    window.addEventListener('touchstart', handleUserUnlock, { passive: true });
+    window.addEventListener('keydown', handleUserUnlock, { passive: true });
+
+    return () => {
+      for (const cleanup of cleanups) cleanup();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      desktopMedia.removeEventListener('change', handleViewportChange);
+      window.removeEventListener('pointerdown', handleUserUnlock);
+      window.removeEventListener('touchstart', handleUserUnlock);
+      window.removeEventListener('keydown', handleUserUnlock);
+    };
+  }, [prefersReducedMotion]);
+
+  const useFallbackAnimation = !prefersReducedMotion && (autoplayBlocked || !mainVideoReady);
 
   return (
     <section
       id="inicio"
-      className="relative flex min-h-[calc(100svh-4rem)] items-center overflow-hidden border-b border-white/10 bg-[#060608]"
+      className="relative flex min-h-[calc(100svh-4rem)] items-center overflow-hidden border-b border-white/10 bg-transparent"
     >
-      {/* Mobile & Desktop atmospheric backdrop (poster-based on desktop, video fills mobile via responsive wrapper below) */}
-      <div className="absolute inset-0 z-0 overflow-hidden">
+      {/* Full-bleed atmospheric backdrop: poster fallback + live looping ambient video on desktop */}
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <img
           src="/assets/hero-poster.jpg"
           alt=""
           aria-hidden="true"
-          className="h-full w-full scale-110 object-cover object-center opacity-35 blur-md"
+          className={`h-full w-full scale-105 object-cover object-center transition-opacity duration-700 ${
+            useFallbackAnimation ? 'animate-hero-fallback opacity-45' : 'opacity-30'
+          } ${ambientVideoReady && !autoplayBlocked ? 'lg:opacity-0' : 'lg:blur-sm'}`}
         />
 
-        {/* Measured cinema scrims for WCAG AA text contrast across all video frames */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#060608] via-[#060608]/72 to-[#060608]/55 lg:bg-gradient-to-r lg:from-[#060608] lg:via-[#060608]/88 lg:to-[#060608]/60" />
+        <video
+          ref={ambientVideoRef}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          poster="/assets/hero-poster.jpg"
+          aria-hidden="true"
+          onPlaying={() => {
+            setAmbientVideoReady(true);
+            setAutoplayBlocked(false);
+          }}
+          className={`absolute inset-0 hidden h-full w-full scale-105 object-cover object-center blur-[2px] transition-opacity duration-700 lg:block ${
+            ambientVideoReady && !autoplayBlocked ? 'opacity-45' : 'opacity-0'
+          }`}
+        >
+          <source src="/assets/hero-studio.mp4" type="video/mp4" />
+          <source
+            src="/assets/aistudio/88ebb6e1-b808-4053-b77a-a794f7940ffa_1e44522b.mp4"
+            type="video/mp4"
+          />
+        </video>
+
+        {/* Measured cinema scrims keeping both video motion & WCAG AA contrast intact */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#060608]/85 via-[#060608]/35 to-[#060608]/30 lg:bg-gradient-to-r lg:from-[#060608]/92 lg:via-[#060608]/72 lg:to-[#060608]/35" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-[#D90429]/20 blur-[140px]"
@@ -158,14 +306,21 @@ export function HeroSection() {
             className="relative h-full w-full overflow-hidden max-lg:!transform-none lg:aspect-[9/16] lg:h-[74vh] lg:max-h-[680px] lg:w-auto lg:rounded-2xl lg:border lg:border-white/15 lg:bg-[#0C0D11] lg:shadow-[0_30px_90px_rgba(0,0,0,0.85)]"
           >
             <video
+              ref={mainVideoRef}
               autoPlay
               loop
               muted
               playsInline
-              preload="metadata"
+              preload="auto"
               poster="/assets/hero-poster.jpg"
               aria-label="Vídeo real do estúdio Garage Clean Car em operação"
-              className="h-full w-full object-cover object-center opacity-55 lg:opacity-100"
+              onPlaying={() => {
+                setMainVideoReady(true);
+                setAutoplayBlocked(false);
+              }}
+              className={`h-full w-full object-cover object-center transition-opacity duration-500 ${
+                autoplayBlocked ? 'opacity-0' : 'opacity-70 lg:opacity-100'
+              }`}
             >
               <source src="/assets/hero-studio.mp4" type="video/mp4" />
               <source
@@ -173,8 +328,20 @@ export function HeroSection() {
                 type="video/mp4"
               />
             </video>
+
+            {/* Fallback animated poster inside the cinema frame if autoplay is strictly blocked */}
+            {autoplayBlocked && (
+              <img
+                src="/assets/hero-poster.jpg"
+                alt="Estúdio Garage Clean Car em Sorocaba"
+                className={`absolute inset-0 h-full w-full object-cover object-center opacity-70 lg:opacity-100 ${
+                  prefersReducedMotion ? '' : 'animate-hero-fallback'
+                }`}
+              />
+            )}
+
             {/* Mobile reading scrim over the fullscreen video */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#060608] via-[#060608]/70 to-[#060608]/50 lg:hidden" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#060608]/92 via-[#060608]/55 to-[#060608]/45 lg:hidden" />
 
             {/* Desktop specular chrome accents & caption */}
             <div
